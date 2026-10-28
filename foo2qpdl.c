@@ -736,20 +736,35 @@ write_page_banded(int nbie, unsigned char *bm[4], int w, int h, int pn,
 	    int			cksum;
 
 	    int     lines = (h-y) > NBAND ? NBAND : (h-y);
+	    int     bpl = (w+7)/8;
+	    unsigned char *pad = NULL;
 
-	    bitmaps[0] = bm[pn] + y * ((w+7)/8);
+	    bitmaps[0] = bm[pn] + y * bpl;
 	    chain = NULL;
 
+	    /*
+	     * Every stripe record says NBAND rows and only the first BIH
+	     * is sent, so the printer decodes NBAND rows from every stripe.
+	     * Pad a short last stripe with blank rows instead of encoding
+	     * fewer, or the printer decodes past its data (garbage at the
+	     * bottom of e.g. A4 pages, 6816 rows = 53 stripes + 32 rows).
+	     */
 	    if (lines < NBAND)
-		JbgOptions[2] = lines;
-	    else
-		JbgOptions[2] = NBAND;
+	    {
+		pad = calloc(NBAND, bpl);
+		if (!pad)
+		    error(1, "Can't allocate memory for last stripe\n");
+		memcpy(pad, bitmaps[0], (size_t) lines * bpl);
+		bitmaps[0] = pad;
+	    }
+	    JbgOptions[2] = NBAND;
 	    JbgOptions[1] = JBG_DELAY_AT | JBG_LRLTWO;
-	    jbg_enc_init(&se, w, lines, 1, bitmaps, output_jbig, &chain);
+	    jbg_enc_init(&se, w, NBAND, 1, bitmaps, output_jbig, &chain);
 	    jbg_enc_options(&se, JbgOptions[0], JbgOptions[1],
 				JbgOptions[2], JbgOptions[3], JbgOptions[4]);
 	    jbg_enc_out(&se);
 	    jbg_enc_free(&se);
+	    free(pad);
 
 	    if (chain->len != 20)
 		error(1, "Program error: missing BIH at start of chain\n");
