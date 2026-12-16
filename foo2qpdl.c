@@ -67,6 +67,7 @@ static char Version[] = "$Id: foo2qpdl.c,v 1.56 2019/09/06 15:13:36 rick Exp $";
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <limits.h>
 #include <ctype.h>
 #include <string.h>
 #include <unistd.h>
@@ -1000,6 +1001,22 @@ cmyk_planes(unsigned char *plane[4], unsigned char *raw, int w, int h)
 	    );
 }
 
+/*
+ * Allocate a raster of h rows of bpl bytes.  bpl and h come from the
+ * PBM/PKSM header (via getint()) and from the -g/-u/-l options, none of
+ * which is bounded, and every caller computed the size as an int product,
+ * which wraps.  Multiply in size_t and refuse anything that does not fit
+ * in an int, since the callers go on to index the buffer with int
+ * arithmetic (e.g. rotate_bytes_180(buf, buf + bpl16 * h - 1, ...)).
+ */
+static void *
+alloc_raster(int bpl, int h)
+{
+    if (bpl <= 0 || h <= 0 || (size_t) bpl * (size_t) h > (size_t) INT_MAX)
+	error(1, "Bad raster geometry: %d bytes/row x %d rows\n", bpl, h);
+    return malloc((size_t) bpl * (size_t) h);
+}
+
 int
 cmyk_page(unsigned char *raw, int w, int h, FILE *ofp)
 {
@@ -1018,7 +1035,7 @@ cmyk_page(unsigned char *raw, int w, int h, FILE *ofp)
 
     for (i = 0; i < 4; ++i)
     {
-	plane[i] = malloc(bpl16 * h);
+	plane[i] = alloc_raster(bpl16, h);
 	if (!plane[i]) error(3, "Cannot allocate space for bit plane\n");
 	chain[i] = NULL;
     }
@@ -1312,7 +1329,7 @@ cmyk_pages(FILE *ifp, FILE *ofp)
     bpl = (w + 1) / 2;
     rightBpl = (rawW - UpperLeftX + 1) / 2;
 
-    buf = malloc(bpl * h);
+    buf = alloc_raster(bpl, h);
     if (!buf)
 	error(1, "Unable to allocate page buffer of %d x %d = %d bytes\n",
 		rawW, rawH, rawBpl * rawH);
@@ -1474,7 +1491,7 @@ pksm_pages(FILE *ifp, FILE *ofp)
 	    bpl16 = (bpl + 15) & ~15;
 	    debug(1, "bpl=%d bpl16=%d\n", bpl, bpl16);
 
-	    plane[i] = malloc(bpl16 * h);
+	    plane[i] = alloc_raster(bpl16, h);
 	    if (!plane[i])
 		error(1, "Can't allocate plane buffer\n");
 
@@ -1588,7 +1605,7 @@ pbm_pages(FILE *ifp, FILE *ofp)
 	debug(1, "rawW=%d rawBpl=%d w=%d bpl=%d bpl16=%d rightBpl=%d\n",
 	    rawW, rawBpl, w, bpl, bpl16, rightBpl);
 
-	buf = malloc(bpl16 * h);
+	buf = alloc_raster(bpl16, h);
 	if (!buf)
 	    error(1, "Can't allocate page buffer\n");
 
@@ -1632,7 +1649,7 @@ blank_page(FILE *ofp)
     bpl = (w + 7) / 8;
     bpl16 = (bpl + 15) & ~15;
 
-    plane = malloc(bpl16 * h);
+    plane = alloc_raster(bpl16, h);
     if (!plane)
     error(1, "Unable to allocate blank plane (%d bytes)\n", bpl16*h);
     memset(plane, 0, bpl16*h);
