@@ -46,6 +46,7 @@ static char Version[] = "$Id: foo2hp.c,v 1.48 2011/06/09 13:58:50 rick Exp $";
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <limits.h>
 #include <ctype.h>
 #include <string.h>
 #include <unistd.h>
@@ -347,6 +348,23 @@ error(int fatal, char *fmt, ...)
     if (fatal)
 	exit(fatal);
 }
+
+/*
+ * Allocate a raster of h rows of bpl bytes.  bpl and h come from the
+ * PBM/PKSM header (via getint()) and from the -g/-u/-l options, none of
+ * which is bounded, and every caller computed the size as an int product,
+ * which wraps.  Multiply in size_t and refuse anything that does not fit
+ * in an int, since the callers go on to index the buffer with int
+ * arithmetic (e.g. rotate_bytes_180(buf, buf + bpl16 * h - 1, ...)).
+ */
+static void *
+alloc_raster(int bpl, int h)
+{
+    if (bpl <= 0 || h <= 0 || (size_t) bpl * (size_t) h > (size_t) INT_MAX)
+	error(1, "Bad raster geometry: %d bytes/row x %d rows\n", bpl, h);
+    return malloc((size_t) bpl * (size_t) h);
+}
+
 
 static void
 chunk_write_rsvd(unsigned long type, unsigned int rsvd,
@@ -899,7 +917,7 @@ cmyk_page(unsigned char *raw, int w, int h, FILE *ofp)
 
     for (i = 0; i < 4; ++i)
     {
-	plane[i] = malloc(bpl16 * (h + abs(CMYK_Offset[i])) );
+	plane[i] = alloc_raster(bpl16, h + abs(CMYK_Offset[i]));
 	if (!plane[i]) error(3, "Cannot allocate space for bit plane\n");
 	debug(1, "malloc plane[%d] = %x\n", i, plane[i]);
     }
@@ -982,7 +1000,7 @@ pksm_page(unsigned char *plane[4], int w, int h, FILE *ofp)
     {
          if (CMYK_Offset[i]) 
 	 {
-	     unsigned char *tmp = malloc(h * bpl);
+	     unsigned char *tmp = alloc_raster(bpl, h);
 	     if (!tmp) error(3, "Cannot allocate space for bitmap\n");
 	     debug(1, "malloc bitmaps[%d] = %x\n", i, tmp);
 
@@ -1153,7 +1171,7 @@ cmyk_pages(FILE *ifp, FILE *ofp)
     bpl = (w + 1) / 2;
     rightBpl = (rawW - UpperLeftX + 1) / 2;
 
-    buf = malloc(bpl * h);
+    buf = alloc_raster(bpl, h);
     if (!buf)
 	error(1, "Unable to allocate page buffer of %d x %d = %d bytes\n",
 		rawW, rawH, rawBpl * rawH);
@@ -1309,7 +1327,7 @@ pksm_pages(FILE *ifp, FILE *ofp)
 	    rightBpl = (rawW - UpperLeftX + 7) / 8;
 
 	    bpl16 = (bpl + 15) & ~15;
-	    plane[i] = malloc(bpl16 * h);
+	    plane[i] = alloc_raster(bpl16, h);
 	    if (!plane[i])
 		error(1, "Can't allocate plane buffer\n");
 
@@ -1416,7 +1434,7 @@ pbm_pages(FILE *ifp, FILE *ofp)
 	rightBpl = (rawW - UpperLeftX + 7) / 8;
 
 	bpl16 = (bpl + 15) & ~15;
-	buf = malloc(bpl16 * h);
+	buf = alloc_raster(bpl16, h);
 	if (!buf)
 	    error(1, "Can't allocate page buffer\n");
 
@@ -1551,7 +1569,7 @@ cups_pages(FILE *ifp, FILE *ofp)
 
 	for (p = 0; p < np; ++p)
 	{
-	    plane[p] = malloc(bpl16 * h);
+	    plane[p] = alloc_raster(bpl16, h);
 	    if (!plane[p])
 		error(1, "Unable to allocate plane[%d] of %d x %d = %d bytes\n",
 			    p, rawW, rawH, rawBpl * rawH);
@@ -1611,7 +1629,7 @@ blank_page(FILE *ofp)
 	bpl = (w + 3) / 4;
     bpl16 = (bpl + 15) & ~15;
 
-    plane = malloc(bpl16 * h);
+    plane = alloc_raster(bpl16, h);
     if (!plane)
 	error(1, "Unable to allocate blank plane (%d bytes)\n", bpl16*h);
     memset(plane, 0, bpl16*h);
