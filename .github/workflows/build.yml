@@ -68,7 +68,12 @@ jobs:
           cp $(ls -1 | grep -E '^foo2[^-.]*$') output/bin/
           cp $(ls -1 | grep -E '^foo2[^-.]*-wrapper$') output/bin/
           [ -f ~/cache/11.patch ] || wget -O ~/cache/11.patch https://github.com/OpenPrinting/foomatic-db-engine/pull/11.patch
-          (cd /usr/share/perl5/Foomatic/ && sudo patch -p3 -i ~/cache/11.patch)
+          # Newer foomatic-db-engine packages already contain this fix
+          if (cd /usr/share/perl5/Foomatic/ && patch -p3 -R --dry-run -s -f -i ~/cache/11.patch) >/dev/null 2>&1; then
+            echo "foomatic-db-engine PR 11 already applied"
+          else
+            (cd /usr/share/perl5/Foomatic/ && sudo patch -p3 -i ~/cache/11.patch)
+          fi
           (cd foomatic-db && ln -s . db  && ln -s . source)
           FOOMATICDB=foomatic-db foomatic-compiledb -d output/ppd
 
