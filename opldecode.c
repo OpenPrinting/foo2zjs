@@ -244,6 +244,7 @@ jbig_decode1(unsigned char ch, int pn, int page, struct jbg_dec_state *pstate,
 	else
 	    debug(0, "Missing image %dx%d!\n", h, w);
 	jbg_dec_free(pstate);
+	return (JBG_EOK);
     }
     return (rc);
 }
@@ -265,6 +266,7 @@ decode(FILE *fp)
     int			datalen;
     int			nbh = 0;
     int			firstbh = 1;
+    int			done = 0;
 
     while (fgetcomma(buf, sizeof(buf), &datalen, fp))
     {
@@ -331,6 +333,7 @@ decode(FILE *fp)
 		    size_t      cnt;
 
 		    jbg_dec_init(&s[pn]);
+		    done = 0;
 		    rc = jbg_dec_in(&s[pn], bih, bihlen, &cnt);
 		    if (rc == JBG_EIMPL)
 			error(1, "JBIG uses unimpl feature\n");
@@ -349,6 +352,7 @@ decode(FILE *fp)
 		    size_t      cnt;
 
 		    jbg_dec_init(&s[pn]);
+		    done = 0;
 		    rc = jbg_dec_in(&s[pn], bih, bihlen, &cnt);
 		    if (rc == JBG_EIMPL)
 			error(1, "JBIG uses unimpl feature\n");
@@ -363,8 +367,13 @@ decode(FILE *fp)
 		    {
 			c = getc(fp);
 			ch = c;
-			if (DecFile)
-			    jbig_decode1(ch, pn, pageNum, &s[pn], dfp);
+			if (DecFile && !done)
+			{
+			    rc = jbig_decode1(ch, pn, pageNum, &s[pn], dfp);
+			    // plane is complete, ignore any padding bytes
+			    if (rc == JBG_EOK)
+				done = 1;
+			}
 		    }
 		    getc(fp);
 		}
