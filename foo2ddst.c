@@ -691,6 +691,7 @@ start_doc(FILE *fp)
     fprintf(fp, "@PJL SET COMPRESS=JBIG\r\n");
     fprintf(fp, "@PJL SET USERNAME=%s\r\n", Username ? Username : "root");
     fprintf(fp, "@PJL SET COVER=OFF\r\n");
+    fprintf(fp, "@PJL SET HOLD=OFF\r\n");
 
 #if 0
     fwrite(header, 1, sizeof(header), fp);
