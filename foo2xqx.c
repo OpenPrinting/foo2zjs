@@ -109,8 +109,6 @@ int	RealWidth;
 int	EconoMode = 0;
 int	PrintDensity = 3;
 
-int	IsCUPS = 0;
-
 FILE	*EvenPages = NULL;
 typedef struct
 {
@@ -517,8 +515,6 @@ start_page(BIE_CHAIN **root, int nbie, FILE *ofp)
     item_uint32_write(XQXI_END,                 0xdeadbeef,     ofp);
 
     ++pageno;
-    if (IsCUPS)
-	fprintf(stderr, "PAGE: %d %d\n", pageno, Copies);
 }
 
 void
@@ -1435,9 +1431,6 @@ main(int argc, char *argv[])
 
     argc -= optind;
     argv += optind;
-
-    if (getenv("DEVICE_URI"))
-	IsCUPS = 1;
 
     Bpp = ResX / 600;
     ResX = 600;

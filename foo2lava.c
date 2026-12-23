@@ -133,8 +133,6 @@ int	BihH;
 int	Dots[4];
 int	TotalDots;
 
-int	IsCUPS = 0;
-
 FILE	*EvenPages = NULL;
 typedef struct
 {
@@ -605,8 +603,6 @@ start_page(BIE_CHAIN **root, int nbie, FILE *ofp)
 	SeekMedia = ftell(EvenPages) - 4;
 
     ++pageno;
-    if (IsCUPS)
-	fprintf(stderr, "PAGE: %d %d\n", pageno, Copies);
 }
 
 void
@@ -1615,9 +1611,6 @@ main(int argc, char *argv[])
 
     argc -= optind;
     argv += optind;
-
-    if (getenv("DEVICE_URI"))
-	IsCUPS = 1;
 
     if (0)//Model == MODEL_HP1020)
     {

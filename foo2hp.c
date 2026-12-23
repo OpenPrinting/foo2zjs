@@ -95,8 +95,6 @@ int	LogicalClip = LOGICAL_CLIP_X | LOGICAL_CLIP_Y;
 int	SaveToner = 0;
 int	PageNum = 0;
 
-int	IsCUPS = 0;
-
 FILE	*EvenPages = NULL;
 typedef struct
 {
@@ -567,8 +565,6 @@ start_bitmap_page(int w, int h, int nbie, FILE *ofp)
     //item_uint32_write(ZJI_OFFSET_Y,            LogicalOffsetY, ofp);
     ++pageno;
     //item_uint32_write(ZJI_MINOLTA_PAGE_NUMBER, pageno,       ofp);
-    if (IsCUPS)
-	fprintf(stderr, "PAGE: %d %d\n", pageno, Copies);
 }
 
 void
@@ -1764,9 +1760,6 @@ main(int argc, char *argv[])
 
     argc -= optind;
     argv += optind;
-
-    if (getenv("DEVICE_URI"))
-	IsCUPS = 1;
 
     start_doc(stdout);
 

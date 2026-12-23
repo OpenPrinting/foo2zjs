@@ -105,8 +105,6 @@ int	RealWidth;
 int	EconoMode = 0;
 int	Compressed = 0;
 
-int	IsCUPS = 0;
-
 FILE	*EvenPages = NULL;
 typedef struct
 {
@@ -571,8 +569,6 @@ end_page(FILE *ofp)
     if (rc == 0) error(1, "fwrite(7): rc == 0!\n");
 
     ++pageno;
-    if (IsCUPS)
-	fprintf(stderr, "PAGE: %d %d\n", pageno, Copies);
 }
 
 void
@@ -1644,9 +1640,6 @@ main(int argc, char *argv[])
 
     argc -= optind;
     argv += optind;
-
-    if (getenv("DEVICE_URI"))
-	IsCUPS = 1;
 
     if (getenv("ccc"))
 	Compressed = 1;
