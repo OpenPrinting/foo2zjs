@@ -695,14 +695,18 @@ fi
 #
 GS="$GSBIN -q -dBATCH -dSAFER -dQUIET -dNOPAUSE"
 
+GSRC=`mktemp` || error "Cannot create a temporary file for gs's exit status"
 foo2zjs-pstops $PSTOPS_OPTS | \
 $PREFILTER \
 | ($GS $PAPERSIZE -g$DIM -r$RES $GSDEV $GSOPTS \
-    -sOutputFile="|cat 1>&3" $GAMMAFILE -_ >/dev/null 2>/dev/null) 3>&1 \
+    -sOutputFile="|cat 1>&3" $GAMMAFILE -_ >/dev/null 2>/dev/null; echo $? >$GSRC) 3>&1 \
 | foo2oak -r$RES -g$DIM -p$PAPER -m$MEDIA -n$COPIES -d$DUPLEX -s$SOURCE \
 	    -z$MODEL -M$MIRROR $COLOR -b$BPP $CLIP_UL $CLIP_LR $CLIP_LOG \
 	    -J "$LPJOB" -U "$USER" \
 	    $BC $AIB $COLOR2MONO -D$DEBUG
+RC=$?
+GS_RC=`cat $GSRC`
+rm -f $GSRC
 
 #
 #	Log the command line, for debugging and problem reports
@@ -729,4 +733,8 @@ if [ $DEBUG -eq 0 ]; then
     [ -f "$TMPFILE" ] && rm -f $TMPFILE
 fi
 
-exit 0
+if [ "$GS_RC" != 0 ]; then
+    echo "$BASENAME: $GSBIN failed with status $GS_RC" >&2
+    exit 1
+fi
+exit $RC
