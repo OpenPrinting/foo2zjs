@@ -98,8 +98,6 @@ int	PageNum = 0;
 int	RealWidth;
 int	EconoMode = 0;
 
-int	IsCUPS = 0;
-
 FILE	*EvenPages = NULL;
 typedef struct
 {
@@ -557,8 +555,6 @@ start_page(BIE_CHAIN **root, int nbie, FILE *ofp)
 
     item_uint32_write(0x10f,		       1,	       ofp);
     ++pageno;
-    if (IsCUPS)
-	fprintf(stderr, "PAGE: %d %d\n", pageno, Copies);
 }
 
 void
@@ -1486,9 +1482,6 @@ main(int argc, char *argv[])
 
     argc -= optind;
     argv += optind;
-
-    if (getenv("DEVICE_URI"))
-	IsCUPS = 1;
 
     if (Model == MODEL_HP1020)
     {

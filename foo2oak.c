@@ -120,7 +120,6 @@ int	LogicalOffsetY = 0;
 #define LOGICAL_CLIP_Y	1
 int	LogicalClip = LOGICAL_CLIP_X | LOGICAL_CLIP_Y;
 
-int	IsCUPS = 0;
 int	Mirror = 1;
 
 /*
@@ -466,8 +465,6 @@ oak_record(FILE *fp, int type, void *payload, int paylen)
     if (type == OAK_TYPE_START_PAGE)
     {
 	++pageno;
-	if (IsCUPS)
-	    fprintf(stderr, "PAGE: %d %d\n", pageno, Copies);
     }
 
     return 0;
@@ -1978,9 +1975,6 @@ main(int argc, char *argv[])
 
     argc -= optind;
     argv += optind;
-
-    if (getenv("DEVICE_URI"))
-	IsCUPS = 1;
 
     if (Model == MODEL_KM1635)
     {
