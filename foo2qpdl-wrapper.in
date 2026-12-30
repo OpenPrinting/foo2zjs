@@ -627,6 +627,12 @@ esac
 
 PSTOPS_OPTS="-n"
 
+# The CLP-* CRD files are not shipped any more, their copyright is unclear.
+# Without them, print like the models that use the ICM method.
+case "$COLORMODE" in
+1|crd)	[ -f "$CRDBASE/$SCREEN" ] || COLORMODE=10;;
+esac
+
 case "$COLORMODE" in
 0|"")
     # Monochrome
