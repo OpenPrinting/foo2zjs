@@ -1012,7 +1012,7 @@ cmyk_planes(unsigned char *plane[4], unsigned char *raw, int w, int h)
 static void *
 alloc_raster(int bpl, int h)
 {
-    if (bpl <= 0 || h <= 0 || (size_t) bpl * (size_t) h > (size_t) INT_MAX)
+    if (bpl <= 0 || h <= 0 || h > INT_MAX / bpl)
 	error(1, "Bad raster geometry: %d bytes/row x %d rows\n", bpl, h);
     return malloc((size_t) bpl * (size_t) h);
 }
